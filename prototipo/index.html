@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compra y recetas de casa</title>
 <meta name="claude:search" content="App de lista de la compra mensual con casillas por secciones del supermercado, frescos para dos tipos de semana, precios editables y coste total de cada cesta. Incluye recetas fáciles enlazadas con la lista, con coste por receta y por ración, recetas propias y un botón para copiar lo pendiente a una app de notas. Parece un bloc de nevera con fichas de recetas, en amarillo limón y rojo tomate.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffcf3f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Despensa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -603,7 +609,10 @@ $("sync").textContent="Guardado en este navegador";
  const qs=new URLSearchParams(location.search);let HOGAR=qs.get("hogar");
  try{if(HOGAR)localStorage.setItem("compraHogar",HOGAR);else HOGAR=localStorage.getItem("compraHogar")}catch(e){}
  if(!FIREBASE_CONFIG){$("sync").textContent="Guardado solo en este móvil (sin sincronizar)";return}
- if(!HOGAR||HOGAR.length<12){$("sync").textContent="Falta el código del hogar en el enlace (?hogar=...)";return}
+ if(!HOGAR||HOGAR.length<12){
+  const box=$("sync");box.innerHTML='<form id="hf" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label for="hc">Código de vuestro hogar:</label><input id="hc" autocomplete="off" minlength="12" required style="min-height:40px;border-radius:8px;border:2px solid #241c13;padding:4px 8px;font-size:16px;flex:1 1 180px"><button style="min-height:40px;border:0;border-radius:8px;background:#241c13;color:#ffcf3f;font-weight:800;padding:0 14px">Conectar</button></form>';
+  $("hf").addEventListener("submit",e=>{e.preventDefault();const v=$("hc").value.trim();if(v.length<12){$("hc").setCustomValidity("Mínimo 12 caracteres");$("hc").reportValidity();return}try{localStorage.setItem("compraHogar",v)}catch(x){}location.reload()});
+  $("hc").addEventListener("input",()=>$("hc").setCustomValidity(""));return}
  const load=src=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
  const V="10.12.2";
  try{
@@ -621,6 +630,10 @@ $("sync").textContent="Guardado en este navegador";
  sub("marcas",()=>1);sub("recetas",d=>Object.assign({},d));sub("extras",d=>Object.assign({},d));sub("precios",d=>Object.assign({},d));sub("historial",d=>Object.assign({},d));sub("hechas",d=>Object.assign({},d));
 })();
 }
+</script>
+<script>
+/* Registrar el service worker (app instalable y sin conexión) */
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
 </body>
 </html>
