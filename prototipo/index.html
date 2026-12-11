@@ -6,7 +6,7 @@
 <title>Compra y recetas de casa</title>
 <meta name="claude:search" content="App de lista de la compra mensual con casillas por secciones del supermercado, frescos para dos tipos de semana, precios editables y coste total de cada cesta. Incluye recetas fáciles enlazadas con la lista, con coste por receta y por ración, recetas propias y un botón para copiar lo pendiente a una app de notas. Parece un bloc de nevera con fichas de recetas, en amarillo limón y rojo tomate.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffcf3f">
+<meta name="theme-color" content="#5b3a63">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,32 +17,32 @@
 /* VOICE: cálida, práctica, de casa; frases cortas.
    IDEA: el bloc de la nevera + fichero de recetas, con el tique del súper.
    PICTURE: la propia lista con casillas, el total de la cesta y las fichas de receta.
-   COLOUR and TYPE: limón #ffcf3f, tinta marrón, tomate de acento, hoja para lo vegetariano; Fredoka + Nunito Sans.
+   COLOUR and TYPE: berenjena #5b3a63, melocotón #f2a57a, fondo crema rosado, hoja para lo vegetariano; Fredoka + Nunito Sans.
    LAYOUT: barra de pestañas, lista en una columna, fichas en rejilla. */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16120d);--ink:light-dark(#241c13,#f5ecdd);--soft:light-dark(#6b5d4b,#bfae96);--card:light-dark(#ffffff,#211b14);--line:light-dark(#ecdfc8,#3a3024);--lem:light-dark(#ffcf3f,#e9b923);--tom:light-dark(#cf3a22,#ff7a5c);--leaf:light-dark(#2c7448,#6cc98f);--meat:light-dark(#8a4a1c,#e0a070)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f2,#1a1420);--ink:light-dark(#2a1f2d,#f4ecf3);--soft:light-dark(#6f5f73,#bcaabf);--card:light-dark(#ffffff,#251c2a);--line:light-dark(#eadfd8,#3b2e41);--pri:light-dark(#5b3a63,#cfa9d8);--on-pri:light-dark(#ffffff,#1a1420);--peach:#f2a57a;--on-peach:#2a1f2d;--peach-soft:light-dark(#f9e1d3,#4a3226);--on-peach-soft:light-dark(#8a4a26,#f7caa9);--lem:var(--peach);--tom:light-dark(#b0442c,#ff9b80);--leaf:light-dark(#3f8a5e,#7cc49a);--meat:light-dark(#8a4a1c,#e0a070)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{background:var(--lem);color:#241c13;padding:22px 0 0}
+.top{background:var(--pri);color:var(--on-pri);padding:22px 0 0}
 .top h1{font-size:clamp(28px,5vw,40px)}
 .top p{margin:4px 0 10px;font-size:15px;max-width:62ch}
 .sync{font-size:13px;opacity:.8;margin-bottom:6px}
 .tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs a{flex:none;padding:12px 16px;border-radius:12px 12px 0 0;text-decoration:none;color:#241c13;font-weight:800;font-size:15px}
+.tabs a{flex:none;padding:12px 16px;border-radius:12px 12px 0 0;text-decoration:none;color:var(--on-pri);font-weight:800;font-size:15px}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tabs small{font-weight:600;opacity:.8;margin-left:4px}
 @media(max-width:600px){body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
- .tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--lem);gap:0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px #0002}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--pri);gap:0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px #0002}
  .tabs a{flex:1;border-radius:0;display:grid;justify-items:center;padding:8px 2px;font-size:12px;line-height:1.2}
  .tabs a span{font-size:22px}.tabs small{display:none}}
 </style>
@@ -71,7 +71,7 @@ main{padding:20px 0 60px}
 .ticket div{background:var(--card);padding:12px 14px}
 .ticket b{display:block;font:600 clamp(22px,4vw,30px)/1.1 Fredoka,sans-serif;white-space:nowrap}
 .ticket span{font-size:13px;color:var(--soft)}
-.ticket .tot b{color:var(--tom)}
+.ticket .tot b{color:var(--pri)}
 @media(max-width:600px){.ticket{grid-template-columns:1fr 1fr}.ticket .tot{grid-column:1/3}}
 .month{font-size:13px;color:var(--soft);margin:0 0 14px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
@@ -79,7 +79,7 @@ main{padding:20px 0 60px}
 .chk{display:flex;gap:6px;align-items:center;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--leaf)}
 .ghost{border:2px solid var(--line);background:transparent;border-radius:12px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:700}
-.cn{background:#ffe066;color:#241c13;border-color:#e0b800}
+.cn{background:var(--peach-soft);color:var(--on-peach-soft);border-color:var(--peach)}
 .prog{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0}
 .prog i{display:block;height:100%;background:var(--leaf);width:0;transition:width .3s}
 .progt{font-size:14px;color:var(--soft);margin-bottom:12px}
@@ -100,11 +100,11 @@ main{padding:20px 0 60px}
 .it.done .n{text-decoration:line-through;opacity:.55}
 .it.gone{opacity:.65}.it.gone .n{text-decoration:line-through}
 .bd{display:inline-block;font:800 11px/1 "Nunito Sans",sans-serif;padding:4px 7px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
-.b-n{background:var(--leaf);color:var(--bg)}.b-m{background:#1f6fb2;color:#fff}.b-r{background:#e98b16;color:#241c13}.b-c{background:var(--lem);color:#241c13}.b-q{background:var(--tom);color:#fff}.b-x{background:var(--meat);color:var(--bg)}
+.b-n{background:var(--leaf);color:var(--bg)}.b-m{background:#1f6fb2;color:#fff}.b-r{background:#e98b16;color:#241c13}.b-c{background:var(--peach-soft);color:var(--on-peach-soft)}.b-q{background:var(--tom);color:#fff}.b-x{background:var(--meat);color:var(--bg)}
 .del{border:0;background:none;color:var(--tom);font-size:13px;font-weight:700;padding:4px}
 .add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:24px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px}
 .add input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
-.btn{background:var(--tom);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800}
+.btn{background:var(--peach);color:var(--on-peach);border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;max-width:90vw;display:none;z-index:9}
 @media(max-width:600px){.add{grid-template-columns:1fr 1fr}.add input:first-child{grid-column:1/3}}
 </style>
@@ -121,7 +121,7 @@ main{padding:20px 0 60px}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
 .pick button{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;min-height:64px}
 .pick button b{display:block;font-size:16px}.pick button span{font-size:13px;color:var(--soft)}
-.pick button[aria-pressed=true]{border-color:var(--tom);box-shadow:inset 0 0 0 2px var(--tom)}
+.pick button[aria-pressed=true]{border-color:var(--pri);box-shadow:inset 0 0 0 2px var(--pri)}
 @media(max-width:600px){.pick{grid-template-columns:1fr}.pick button{min-height:52px}}
 details.grp{margin:10px 0}
 details.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:2px solid var(--line);min-height:44px}
@@ -184,7 +184,7 @@ details.grp h2{font-size:19px;flex:1}
 .meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--soft)}
 .meta span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
 .cost{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.cost b{font:600 24px/1 Fredoka,sans-serif;color:var(--tom);white-space:nowrap}
+.cost b{font:600 24px/1 Fredoka,sans-serif;color:var(--pri);white-space:nowrap}
 .cost span{font-size:13px;color:var(--soft)}
 .ings{display:flex;flex-wrap:wrap;gap:5px}
 .ing{font-size:13px;border-radius:99px;padding:3px 9px;border:1px solid var(--line)}
@@ -256,7 +256,7 @@ details.grp h2{font-size:19px;flex:1}
 .box h3{font-size:19px;margin-bottom:10px}
 .hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 .hb i{display:block;height:14px;border-radius:7px;background:var(--leaf);min-width:3px}
-.hb.t i{background:var(--tom)}.hb b{white-space:nowrap;font-size:13px}
+.hb.t i{background:var(--pri)}.hb b{white-space:nowrap;font-size:13px}
 .hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adv{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .adv li{background:var(--bg);border-left:5px solid var(--lem);border-radius:8px;padding:8px 12px}
@@ -610,7 +610,7 @@ $("sync").textContent="Guardado en este navegador";
  try{if(HOGAR)localStorage.setItem("compraHogar",HOGAR);else HOGAR=localStorage.getItem("compraHogar")}catch(e){}
  if(!FIREBASE_CONFIG){$("sync").textContent="Guardado solo en este móvil (sin sincronizar)";return}
  if(!HOGAR||HOGAR.length<12){
-  const box=$("sync");box.innerHTML='<form id="hf" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label for="hc">Código de vuestro hogar:</label><input id="hc" autocomplete="off" minlength="12" required style="min-height:40px;border-radius:8px;border:2px solid #241c13;padding:4px 8px;font-size:16px;flex:1 1 180px"><button style="min-height:40px;border:0;border-radius:8px;background:#241c13;color:#ffcf3f;font-weight:800;padding:0 14px">Conectar</button></form>';
+  const box=$("sync");box.innerHTML='<form id="hf" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label for="hc">Código de vuestro hogar:</label><input id="hc" autocomplete="off" minlength="12" required style="min-height:40px;border-radius:8px;border:2px solid #fff;padding:4px 8px;font-size:16px;flex:1 1 180px"><button style="min-height:40px;border:0;border-radius:8px;background:var(--peach);color:var(--on-peach);font-weight:800;padding:0 14px">Conectar</button></form>';
   $("hf").addEventListener("submit",e=>{e.preventDefault();const v=$("hc").value.trim();if(v.length<12){$("hc").setCustomValidity("Mínimo 12 caracteres");$("hc").reportValidity();return}try{localStorage.setItem("compraHogar",v)}catch(x){}location.reload()});
   $("hc").addEventListener("input",()=>$("hc").setCustomValidity(""));return}
  const load=src=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
