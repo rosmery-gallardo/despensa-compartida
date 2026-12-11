@@ -599,7 +599,7 @@ $("sync").textContent="Guardado en este navegador";
     Sin configuración: todo se guarda solo en este navegador.
     Con configuración: el hogar comparte la lista en tiempo real.
     El código del hogar va en el enlace (?hogar=...), nunca en el repositorio. */
- const FIREBASE_CONFIG=null; // ← pega aquí el objeto firebaseConfig de tu proyecto
+ const FIREBASE_CONFIG={apiKey:"AIzaSyCoAemKVzeF5f_4cYKzSjggrOLfQ92BKAs",authDomain:"despensa-compartida.firebaseapp.com",projectId:"despensa-compartida",storageBucket:"despensa-compartida.firebasestorage.app",messagingSenderId:"584722572731",appId:"1:584722572731:web:f0c976f609c2957919109e"};
  const qs=new URLSearchParams(location.search);let HOGAR=qs.get("hogar");
  try{if(HOGAR)localStorage.setItem("compraHogar",HOGAR);else HOGAR=localStorage.getItem("compraHogar")}catch(e){}
  if(!FIREBASE_CONFIG){$("sync").textContent="Guardado solo en este móvil (sin sincronizar)";return}
