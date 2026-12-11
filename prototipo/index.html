@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compra y recetas de casa</title>
+<meta name="claude:search" content="App de lista de la compra mensual con casillas por secciones del supermercado, frescos para dos tipos de semana, precios editables y coste total de cada cesta. Incluye recetas fáciles enlazadas con la lista, con coste por receta y por ración, recetas propias y un botón para copiar lo pendiente a una app de notas. Parece un bloc de nevera con fichas de recetas, en amarillo limón y rojo tomate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálida, práctica, de casa; frases cortas.
+   IDEA: el bloc de la nevera + fichero de recetas, con el tique del súper.
+   PICTURE: la propia lista con casillas, el total de la cesta y las fichas de receta.
+   COLOUR and TYPE: limón #ffcf3f, tinta marrón, tomate de acento, hoja para lo vegetariano; Fredoka + Nunito Sans.
+   LAYOUT: barra de pestañas, lista en una columna, fichas en rejilla. */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16120d);--ink:light-dark(#241c13,#f5ecdd);--soft:light-dark(#6b5d4b,#bfae96);--card:light-dark(#ffffff,#211b14);--line:light-dark(#ecdfc8,#3a3024);--lem:light-dark(#ffcf3f,#e9b923);--tom:light-dark(#cf3a22,#ff7a5c);--leaf:light-dark(#2c7448,#6cc98f);--meat:light-dark(#8a4a1c,#e0a070)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--lem);color:#241c13;padding:22px 0 0}
+.top h1{font-size:clamp(28px,5vw,40px)}
+.top p{margin:4px 0 10px;font-size:15px;max-width:62ch}
+.sync{font-size:13px;opacity:.8;margin-bottom:6px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;padding:12px 16px;border-radius:12px 12px 0 0;text-decoration:none;color:#241c13;font-weight:800;font-size:15px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs small{font-weight:600;opacity:.8;margin-left:4px}
+@media(max-width:600px){body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--lem);gap:0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px #0002}
+ .tabs a{flex:1;border-radius:0;display:grid;justify-items:center;padding:8px 2px;font-size:12px;line-height:1.2}
+ .tabs a span{font-size:22px}.tabs small{display:none}}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>Compra y recetas de casa</h1>
+  <p>Compra de Alcampo con más hierro, vitamina C y vitamina D, menos azúcar y cenas fáciles. Todas las recetas son vegetarianas; el pollo, el atún o el pescado se añaden aparte al plato de quien quiera.</p>
+  <div class="sync" id="sync">Cargando…</div>
+  <nav class="tabs" aria-label="Secciones">
+   <a href="#lista" data-v="lista"><span>🛒</span> Comprar<small>la lista</small></a>
+   <a href="#recetas" data-v="recetas"><span>🍲</span> Cocinar<small>las recetas</small></a>
+   <a href="#nueva" data-v="nueva"><span>✍️</span> Nueva receta</a>
+   <a href="#resumen" data-v="resumen"><span>📊</span> Resumen</a>
+   <a href="#consejos" data-v="consejos"><span>💡</span> Ayuda</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+main{padding:20px 0 60px}
+.view{display:none}.view.on{display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.seg button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ticket{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 0 6px}
+.ticket div{background:var(--card);padding:12px 14px}
+.ticket b{display:block;font:600 clamp(22px,4vw,30px)/1.1 Fredoka,sans-serif;white-space:nowrap}
+.ticket span{font-size:13px;color:var(--soft)}
+.ticket .tot b{color:var(--tom)}
+@media(max-width:600px){.ticket{grid-template-columns:1fr 1fr}.ticket .tot{grid-column:1/3}}
+.month{font-size:13px;color:var(--soft);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar input[type=search]{flex:1 1 220px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px}
+.chk{display:flex;gap:6px;align-items:center;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--leaf)}
+.ghost{border:2px solid var(--line);background:transparent;border-radius:12px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:700}
+.cn{background:#ffe066;color:#241c13;border-color:#e0b800}
+.prog{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0}
+.prog i{display:block;height:100%;background:var(--leaf);width:0;transition:width .3s}
+.progt{font-size:14px;color:var(--soft);margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--soft);margin-bottom:12px}
+.sec{margin:22px 0 6px;font-size:20px;display:flex;align-items:baseline;gap:8px}
+.sec small{font:600 13px "Nunito Sans",sans-serif;color:var(--soft)}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 8px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px 4px;margin:6px 0}
+.it label{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.it input[type=checkbox]{width:24px;height:24px;accent-color:var(--leaf)}
+.it .n{padding-top:10px;font-weight:700}
+.it .r{padding-top:6px;text-align:right;display:grid;justify-items:end}
+.it .q{font-size:13px;color:var(--soft);white-space:nowrap}
+.pr{border:1px dashed var(--line);background:none;border-radius:8px;padding:2px 8px;min-height:32px;font-weight:800;white-space:nowrap}
+.pr.no{color:var(--soft);font-weight:600}
+.pr.mine{border-style:solid;border-color:var(--lem)}
+.pin{width:86px;min-height:36px;border:2px solid var(--tom);border-radius:8px;padding:2px 6px;background:var(--bg);font-size:16px;text-align:right}
+.it .d{grid-column:2/4;font-size:13px;color:var(--soft)}
+.it.done .n{text-decoration:line-through;opacity:.55}
+.it.gone{opacity:.65}.it.gone .n{text-decoration:line-through}
+.bd{display:inline-block;font:800 11px/1 "Nunito Sans",sans-serif;padding:4px 7px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.b-n{background:var(--leaf);color:var(--bg)}.b-m{background:#1f6fb2;color:#fff}.b-r{background:#e98b16;color:#241c13}.b-c{background:var(--lem);color:#241c13}.b-q{background:var(--tom);color:#fff}.b-x{background:var(--meat);color:var(--bg)}
+.del{border:0;background:none;color:var(--tom);font-size:13px;font-weight:700;padding:4px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:24px;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px}
+.add input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.btn{background:var(--tom);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;max-width:90vw;display:none;z-index:9}
+@media(max-width:600px){.add{grid-template-columns:1fr 1fr}.add input:first-child{grid-column:1/3}}
+</style>
+<style>
+.guide{background:var(--card);border:2px solid var(--lem);border-radius:16px;padding:14px 16px;margin:0 0 20px}
+.guide summary{cursor:pointer;font:600 19px Fredoka,sans-serif;min-height:32px}
+.go{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 8px}
+.go a{display:block;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.go b{display:block;font:600 17px Fredoka,sans-serif}.go span{font-size:14px;color:var(--soft)}
+.go i{font-style:normal;font-size:26px}
+@media(max-width:800px){.go{grid-template-columns:1fr 1fr}}@media(max-width:480px){.go{grid-template-columns:1fr}}
+.step{display:flex;align-items:center;gap:8px;font:600 18px Fredoka,sans-serif;margin:18px 0 8px}
+.step em{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;flex:none}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.pick button{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;min-height:64px}
+.pick button b{display:block;font-size:16px}.pick button span{font-size:13px;color:var(--soft)}
+.pick button[aria-pressed=true]{border-color:var(--tom);box-shadow:inset 0 0 0 2px var(--tom)}
+@media(max-width:600px){.pick{grid-template-columns:1fr}.pick button{min-height:52px}}
+details.grp{margin:10px 0}
+details.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:2px solid var(--line);min-height:44px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"▸";transition:transform .2s;color:var(--soft)}
+details.grp[open]>summary::before{transform:rotate(90deg)}
+details.grp h2{font-size:19px;flex:1}
+.mini{font-size:13px;font-weight:800;color:var(--soft);white-space:nowrap}.mini.ok{color:var(--leaf)}
+.legbox summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--soft);min-height:32px}
+</style>
+<main class="wrap">
+<details class="guide" id="guide">
+ <summary>👋 ¿Qué quieres hacer?</summary>
+ <div class="go">
+  <a href="#lista"><i>🛒</i><b>Ir a comprar</b><span>Elige la compra (mensual o frescos de la semana) y marca lo que metes en el carro.</span></a>
+  <a href="#recetas"><i>🍲</i><b>Decidir qué cenar</b><span>Recetas fáciles con su coste. En verde, lo que ya tenéis comprado.</span></a>
+  <a href="#nueva"><i>✍️</i><b>Guardar una receta</b><span>Apunta las vuestras y quedan enlazadas con la lista.</span></a>
+  <a href="#resumen"><i>📊</i><b>Ver cómo vamos</b><span>Gasto, lo que más compráis, lo que cocináis y cómo mejorar.</span></a>
+ </div>
+ <p class="progt" style="margin:0">Lo que marcáis se guarda solo; si la app está conectada a vuestro hogar, lo veis todas al momento. Puedes cerrar esta guía; vuelve a abrirla tocando el título.</p>
+</details>
+<section class="view" id="v-lista">
+ <div class="step"><em>1</em>¿Qué compra vas a hacer?</div>
+ <div class="pick" id="lists" role="group" aria-label="Qué lista"></div>
+ <div class="step"><em>2</em>Cuánto cuesta</div>
+ <div class="ticket">
+  <div class="tot"><span>Total de esta cesta</span><b id="tTot">0 €</b></div>
+  <div><span>Ya en el carro</span><b id="tDone">0 €</b></div>
+  <div><span>Falta por comprar</span><b id="tPend">0 €</b></div>
+ </div>
+ <p class="month" id="tMonth"></p>
+ <div class="step"><em>3</em>Marca lo que metes en el carro</div>
+ <div class="bar">
+  <input type="search" id="q" placeholder="Buscar producto…" aria-label="Buscar producto">
+  <label class="chk"><input type="checkbox" id="pend"> Solo pendientes</label>
+  <button class="ghost cn" id="copy">📋 Copiar para ColorNote</button>
+  <button class="btn" id="reset">✅ Terminar compra y guardar</button>
+ </div>
+ <div class="prog"><i id="pbar"></i></div>
+ <div class="progt" id="ptxt"></div>
+ <details class="legbox"><summary>¿Qué significan las etiquetas de colores?</summary>
+ <div class="legend"><span><b class="bd b-n">Nuevo</b> añadido</span><span><b class="bd b-m">Más</b> subir cantidad</span><span><b class="bd b-r">Menos</b> reducir</span><span><b class="bd b-c">Cambio</b> versión mejor</span><span><b class="bd b-q">Quitado</b> fuera</span><span><b class="bd b-x">Aparte</b> pollo, atún o pescado</span><span>Toca un precio para cambiarlo.</span></div></details>
+ <div id="items"></div>
+ <div class="step"><em>4</em>¿Falta algo? Añádelo</div>
+ <form class="add" id="addf">
+  <input id="an" placeholder="Añadir producto a esta lista" aria-label="Nombre del producto" required>
+  <input id="aq" placeholder="Cantidad" aria-label="Cantidad">
+  <input id="ap" placeholder="Precio €" inputmode="decimal" aria-label="Precio en euros">
+  <button class="btn">Añadir</button>
+ </form>
+ <p class="progt" style="margin-top:14px">Precios de la tienda online de Alcampo (sept.–oct. 2026), marca Alcampo o la más barata. Pueden cambiar en tu tienda: toca el precio para corregirlo y se guarda.</p>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;border-top:8px solid var(--leaf)}
+.rc.c{border-top-color:var(--meat)}
+.rc h3{font-size:20px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--soft)}
+.meta span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.cost{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cost b{font:600 24px/1 Fredoka,sans-serif;color:var(--tom);white-space:nowrap}
+.cost span{font-size:13px;color:var(--soft)}
+.ings{display:flex;flex-wrap:wrap;gap:5px}
+.ing{font-size:13px;border-radius:99px;padding:3px 9px;border:1px solid var(--line)}
+.ing.ok{background:var(--leaf);color:var(--bg);border-color:var(--leaf)}
+.have{font-size:13px;font-weight:800}
+.rc ol{margin:0;padding-left:20px;font-size:15px}
+.rc details summary{cursor:pointer;font-weight:800;min-height:32px}
+.tx{font-size:14px;background:var(--bg);border-left:4px solid var(--lem);padding:6px 10px;border-radius:6px}
+.addon{font-size:14px;border:1px dashed var(--meat);border-radius:10px;padding:4px 10px}
+.addon summary{color:var(--meat)}.addon ul{margin:4px 0;padding-left:18px}
+</style>
+<section class="view" id="v-recetas">
+ <div class="seg" id="rf" role="group" aria-label="Filtrar recetas"></div>
+ <p class="progt">Todas son vegetarianas. Quien quiera, añade pollo, atún o merluza en su plato (cocinado aparte; toca «Para tu plato»). El coste usa los precios de la lista; aceite, especias y sal no cuentan. En verde, lo que ya habéis comprado.</p>
+ <div class="grid" id="rgrid"></div>
+</section>
+
+<style>
+.form{max-width:640px;display:grid;gap:14px}
+.form label{display:grid;gap:4px;font-weight:700}
+.form input,.form select,.form textarea{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;font-weight:400}
+.form textarea{min-height:140px}
+.row2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.row2{grid-template-columns:1fr 1fr}}
+.sel{display:grid;gap:6px}
+.sel div{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.sel span{flex:1;font-weight:700}
+.sel select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.msg{font-weight:800;color:var(--leaf)}
+</style>
+<section class="view" id="v-nueva">
+ <h2 style="font-size:28px;margin-bottom:6px">Guardar una receta</h2>
+ <p class="progt">Elige los ingredientes de la lista y cuánto usas de cada uno: así la app calcula lo que cuesta.</p>
+ <form class="form" id="rform">
+  <label>Nombre<input id="fn" required placeholder="Ej.: Crema de calabaza"></label>
+  <div class="row2">
+   <label>Para quién<select id="fp"><option value="v">Vegetariana (todas)</option><option value="c">Con pollo o pescado (aparte)</option></select></label>
+   <label>Minutos<input id="fm" type="number" min="1" inputmode="numeric" placeholder="20"></label>
+   <label>Raciones<input id="fr" type="number" min="1" inputmode="numeric" placeholder="2"></label>
+   <label>Semana<select id="fs"><option value="ambas">Cualquiera</option><option value="dos">Semana de dos</option><option value="nin">Semana con niñas</option></select></label>
+  </div>
+  <label>Ingredientes de la lista<input id="fi" list="dl" placeholder="Escribe y elige, luego pulsa Intro"></label>
+  <datalist id="dl"></datalist>
+  <div class="sel" id="fsel"></div>
+  <label>Otros ingredientes (texto libre)<input id="fo" placeholder="Ej.: sal, pimienta"></label>
+  <label>Pasos (uno por línea)<textarea id="ft"></textarea></label>
+  <button class="btn">Guardar receta</button>
+  <div class="msg" id="fmsg" role="status"></div>
+ </form>
+</section>
+
+<style>
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.tips div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tips h3{font-size:19px;margin-bottom:6px}
+.tips ul,.tips ol{margin:0;padding-left:18px}
+.plate{display:flex;height:22px;border-radius:99px;overflow:hidden;margin:8px 0;font-size:12px;font-weight:800;color:#241c13}
+.plate span{display:grid;place-items:center}
+</style>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpis b{display:block;font:600 clamp(22px,4vw,30px)/1.1 Fredoka,sans-serif;white-space:nowrap}
+.kpis span{font-size:13px;color:var(--soft)}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.box h3{font-size:19px;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb i{display:block;height:14px;border-radius:7px;background:var(--leaf);min-width:3px}
+.hb.t i{background:var(--tom)}.hb b{white-space:nowrap;font-size:13px}
+.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adv{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.adv li{background:var(--bg);border-left:5px solid var(--lem);border-radius:8px;padding:8px 12px}
+.adv li.good{border-color:var(--leaf)}.adv li.warn{border-color:var(--tom)}
+.hist{font-size:14px;width:100%;border-collapse:collapse}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist td:last-child,.hist th:last-child{text-align:right;white-space:nowrap}
+.made{border:2px solid var(--leaf);color:var(--leaf);background:none;border-radius:10px;min-height:40px;font-weight:800}
+.madec{font-size:13px;color:var(--soft)}
+</style>
+<section class="view" id="v-resumen">
+ <h2 style="font-size:28px;margin-bottom:4px">Cómo vamos</h2>
+ <p class="progt">Se llena solo cuando pulsáis <b>✅ Terminar compra y guardar</b> en la lista y <b>✅ La hicimos</b> en las recetas.</p>
+ <div id="stats"></div>
+</section>
+<section class="view" id="v-consejos">
+ <div class="tips">
+  <div><h3>El plato de cada día</h3>
+   <div class="plate"><span style="flex:2;background:#8fd19e">½ verduras</span><span style="flex:1;background:var(--lem)">¼ proteína</span><span style="flex:1;background:#f2b48a">¼ hidrato</span></div>
+   <ul><li>Proteína: legumbre, huevo, tofu; o pollo y atún en el plato con carne.</li><li>Hidrato: arroz integral, pan integral, patata, boniato.</li><li>Siempre algo con vitamina C.</li></ul></div>
+  <div><h3>Para absorber el hierro</h3><ul><li>Legumbres, tofu o espinacas + pimiento, tomate, kiwi, cítricos o limón en la misma comida.</li><li>Café, té y lácteos, 1 hora antes o después de esas comidas.</li><li>Si hay suplemento recetado, tomarlo sin leche, queso ni yogur.</li></ul></div>
+  <div><h3>Vitamina D</h3><ul><li>Huevos, champiñones y bebida vegetal enriquecida (la de marca Alcampo no lo indica en la web: mirar la etiqueta).</li><li>Sol de mediodía cuando se pueda.</li><li>Los suplementos, solo los que diga la médica.</li></ul></div>
+  <div><h3>Cocinar con poca energía</h3><ul><li>Domingo, 1 hora: olla de arroz integral, un guiso (curry o boloñesa) y una bandeja de horno.</li><li>Semana con niñas: cocinar el doble y congelar la mitad para la semana de dos.</li><li>Botes de legumbre y verdura congelada: cero trabajo.</li></ul></div>
+  <div><h3>Si te cuestan las verduras</h3><ul><li>Trituradas en salsas y cremas: no hay textura que notar.</li><li>Al horno, en trozos pequeños, hasta que estén tostadas; mejor que hervidas.</li><li>Ralladas dentro de tortillas, bocaditos o boloñesa.</li><li>Empieza por las de sabor suave: calabaza, zanahoria, boniato, pimiento rojo asado.</li><li>Junto a algo que te guste (queso, salsa, atún) y una nueva cada semana, sin forzar.</li><li>Filtro «Verdura escondida» en Cocinar.</li></ul></div>
+  <div><h3>Pollo, atún y pescado aparte</h3><ul><li>Sartén, bandeja y tabla propias.</li><li>Pollo en tanda el domingo y en raciones congeladas.</li><li>El atún no se cocina: se añade al plato propio.</li></ul></div>
+  <div><h3>Pasar la lista a ColorNote</h3><ol><li>Elige la lista y pulsa «Copiar para ColorNote» (copia lo que falta).</li><li>En ColorNote, crea una nota de tipo lista de verificación.</li><li>Mantén pulsado y pega: cada línea será una casilla. Si no, pégalo en una nota de texto y cámbiala a lista desde el menú.</li></ol></div>
+  <div><h3>Caprichos y peso</h3><ul><li>Dulces solo en la semana con niñas, como plan del finde.</li><li>Para picar: palomitas caseras, fruta, yogur con fruta congelada.</li><li>Agua con limón o lima en lugar de bebidas energéticas.</li></ul></div>
+ </div>
+</section>
+</main>
+
+<script>
+{
+/* Mensual: [id, nombre, cantidad, formato, precio del formato o null, etiqueta, nota] */
+const MES=[
+["Legumbres y proteína vegetal",[
+["lent","Lentejas cocidas",8,"bote 400 g",0.90,"n","La base con más hierro, lista en 5 min"],
+["garb","Garbanzos cocidos",6,"bote 400 g",0.80,"m","Antes 1. Para curry, horno y hummus"],
+["alun","Alubias negras o moradas cocidas",4,"bote 400 g",1.20,"n","Para arepas y tacos"],
+["alub","Alubias blancas cocidas",2,"bote 400 g",0.75,"n",""],
+["soja","Soja texturizada",1,"250 g",1.99,"n","Hace de carne picada en la boloñesa"],
+["tofu","Tofu fresco",3,"450 g",3.09,"m","Aguanta semanas en la nevera"],
+["temp","Tempeh",1,"",null,"n","Más hierro que el tofu, si lo encontráis"],
+["humm","Hummus",2,"500 g",1.98,"m","Antes uno pequeño"]]],
+["Arroz, pasta y cereales",[
+["arri","Arroz integral",2,"1 kg",1.65,"m",""],
+["arrb","Arroz blanco",2,"",null,"r","Antes 4"],
+["arrl","Arroz largo",1,"",null,""],
+["quin","Quinoa",1,"500 g",2.65,"n",""],
+["pleg","Pasta de lentejas",3,"250 g",1.73,"n","Mucho más hierro y proteína"],
+["pint","Pasta integral",2,"",null,"c","En lugar de parte de la pasta normal"],
+["macr","Macarrones",1,"",null,"r",""],
+["tall","Tallarines",1,"",null,""],
+["lazo","Fideos lazo / lacitos",1,"",null,""],
+["fsop","Fideos para sopa",1,"",null,""],
+["lasa","Placas de lasaña",1,"",null,""],
+["aven","Copos de avena integrales",1,"500 g",0.80,""],
+["cere","Cereales enriquecidos con hierro",1,"",null,"n","Con poco azúcar (mirar etiqueta)"],
+["tort","Tortillas de trigo integrales",2,"8 uds",1.35,"n","Wraps, tacos y pizzas rápidas"],
+["bpiz","Bases de pizza integrales",2,"",null,"c","En lugar de la mayoría de pizzas congeladas"],
+["hare","Harina de arepa",1,"",null,""],
+["almy","Almidón de yuca",1,"",null,""],
+["panr","Pan rallado",1,"",null,""],
+["empa","Empanadura",1,"",null,""],
+["palo","Maíz para palomitas",1,"",null,"m","El picoteo sano de casa"]]],
+["Harinas y repostería",[
+["hbla","Harina blanca",1,"",null,""],["hfue","Harina de fuerza",1,"",null,""],["have","Harina de avena",1,"",null,""],
+["hgar","Harina de garbanzos",1,"",null,"","Tortillas sin huevo y rebozados con hierro"],
+["maiz","Maizena",1,"",null,""],["levs","Levadura de panadero seca",1,"",null,""],["levf","Levadura fresca",1,"",null,""],["levq","Levadura química",1,"",null,""],
+["levc","Levadura de cerveza",1,"",null,"","Si encontráis levadura nutricional con B12, mejor"],
+["azuc","Azúcar",1,"",null,"r",""]]],
+["Conservas, salsas y aceites",[
+["toml","Tomate triturado",6,"lata 400 g",0.50,"m","Base de casi todas las cenas"],
+["coco","Leche de coco para cocinar",2,"",null,"c","Mejor la light"],
+["cald","Caldo de verduras",2,"",null,"c","Que sea vegetal"],
+["salp","Salsas para pasta",1,"",null,"r","Mejor tomate triturado + especias"],
+["ketc","Ketchup",1,"",null,""],["mayo","Mayonesa",1,"",null,"r",""],["most","Mostaza",1,"",null,""],
+["acei","Aceitunas verdes y negras",2,"",null,""],
+["aoli","Aceite de oliva",1,"",null,""],["agir","Aceite de girasol",1,"",null,""],
+["ssoy","Salsa de soja",1,"",null,"n",""],
+["tahi","Tahini (crema de sésamo)",1,"",null,"n","Hierro; para salsas y hummus"],
+["miel","Miel",1,"",null,""]]],
+["Especias",[
+["pime","Pimentón de la Vera",1,"",null,""],["curr","Curry",1,"",null,""],["comi","Comino",1,"",null,"n",""],["ajis","Ají seco",1,"",null,""],
+["alba","Albahaca",1,"",null,""],["oreg","Orégano",1,"",null,""],["cane","Canela en rama",1,"",null,""],["nuez","Nuez moscada",1,"",null,""],
+["jeng","Jengibre",1,"",null,""],["ment","Menta",1,"",null,""]]],
+["Frutos secos y semillas",[
+["anac","Anacardos",1,"",null,""],["nuec","Nueces",1,"",null,""],
+["scal","Pipas de calabaza crudas",1,"150 g",1.67,"n","De las más ricas en hierro"],["sesa","Sésamo",1,"",null,"n",""]]],
+["Nevera (dura todo el mes)",[
+["mant","Mantequilla",1,"",null,"r","Antes 2"],["qpiz","Mozzarella rallada",5,"200 g",1.60,"r","Antes 10"],
+["qpol","Queso en polvo",2,"",null,"r","Antes 4"],["qcre","Queso crema",1,"",null,""],
+["nata","Nata",1,"",null,"r","Antes 4; en salsas, yogur griego o queso batido"],["natv","Nata vegana",1,"",null,""],
+["qbat","Queso fresco batido",2,"",null,"n","Sustituye a la nata en salsas"],
+["hamv","Hamburguesa vegetariana",2,"",null,"","Mejor las de legumbre (mirar etiqueta)"],
+["embv","Embutido vegetal",1,"",null,"r","Ultraprocesado y con mucha sal"],
+["memb","Membrillo y queso",1,"",null,""]]],
+["Congelados",[
+["edam","Edamame",2,"300 g",1.35,"n","Proteína y hierro en 4 min"],["broc","Brócoli",2,"",null,"n","Vitamina C"],
+["espc","Espinacas en porciones",1,"1 kg",2.19,"n",""],["wok","Verduras para saltear (wok)",3,"",null,"n","Cena en 10 min"],
+["guis","Guisantes",1,"",null,""],["frcg","Fruta congelada",2,"",null,""],
+["pizc","Pizzas congeladas",1,"",null,"r","Solo para emergencias"]]],
+["Desayuno y bebidas",[
+["leva","Leche de vaca",1,"caja",null,""],
+["lsoj","Bebida de soja sin azúcar",1,"6 × 1 l",4.50,"c","Si la encontráis con vitamina D, mejor"],
+["lveg","Otras bebidas vegetales (vainilla, arroz-coco)",2,"",null,"r",""],
+["cafe","Café",1,"",null,"","Separado de las comidas"],["cafi","Café instantáneo",1,"",null,""],
+["cerv","Cerveza",1,"pack",null,"r",""]]],
+["Caprichos (mejor la semana con niñas)",[
+["choc","Chocolate con leche en onzas o porciones",1,"",null,"c","Para comer solo un poco"],
+["oreo","Oreo",1,"",null,"r",""],["ddle","Dulce de leche",1,"",null,"r",""],["lcon","Leche condensada",1,"",null,"r",""],["mere","Merengue",1,"",null,"r",""],
+["fjug","Fruta en su jugo",1,"",null,"c","En lugar de durazno en almíbar"],
+["toto","Totopos",1,"",null,"r",""],["chif","Chifles",1,"",null,"r",""],
+["mons","Monster de mango",0,"",null,"q","Mucho azúcar y cafeína"]]],
+["Pollo, atún y pescado (se cocina aparte)",[
+["poll","Pechuga de pollo fileteada",2,"500 g",3.65,"x","Congelar en raciones"],
+["atun","Atún claro al natural",2,"pack 6 × 56 g",3.92,"x","La proteína más fácil: no se cocina"],
+["pesc","Filetes de merluza congelada",1,"400 g",3.76,"x","Poco, para alguna cena"],
+["sard","Sardinas o caballa en lata",1,"",null,"x","Opcional"],
+["albc","Albacora",1,"",null,"x","Opcional"],
+["gamb","Gambas congeladas",0,"",null,"q",""],
+["cpic","Carne picada",0,"",null,"q","Ya no entra en la compra"],
+["panc","Panceta",0,"",null,"q","Ya no entra en la compra"]]],
+["Cocina",[
+["phor","Papel de horno",1,"",null,""],["film","Film",1,"",null,""],["pplat","Papel de plata",1,"",null,""],["pcoc","Papel de cocina",1,"",null,""],
+["bcon","Bolsas de congelados",1,"",null,""],["ceri","Cerillas",1,"",null,""],["filt","Filtro de agua",1,"",null,""]]],
+["Limpieza",[
+["l1","Lejía"],["l2","Amoniaco"],["l3","Bicarbonato"],["l4","Fregasuelos"],["l5","Detergente ropa mixta"],["l6","Detergente en seco"],["l7","Detergente para el sofá"],
+["l8","Lavavajillas"],["l9","Pastillas lavavajillas"],["l10","Sal lavavajillas"],["l11","Limpiador de lavavajillas"],["l12","Limpialavadora"],["l13","Limpia vitro"],
+["l14","Limpiabaño"],["l15","Cillit Bang"],["l16","Limpiacristales coche"],["l17","Estropajos"],["l18","Mocho"],["l19","Guantes"],
+["l20","Bolsas de basura pequeñas"],["l21","Bolsas de basura grandes"],["l22","Bolsas de basura orgánica"]]],
+["Higiene",[
+["h1","Champú"],["h2","Suavizante pelo"],["h3","Crema de peinar"],["h4","Gel"],["h5","Jabón de mano"],["h6","Desodorante"],["h7","Pasta de dientes"],
+["h8","Cabezales cepillo (dureza media)"],["h9","Crema hidratante"],["h10","Esponjas baño"],["h11","Espuma de afeitar"],["h12","Cuchillas"],["h13","Compresas"],
+["h14","Toallitas",4],["h15","Bastoncillos"],["h16","Lima de uñas"],["h17","Papel WC"]]],
+["Gatos",[["g1","Arena gatuna",4],["g2","Limpia pipís gatos"]]]
+];
+/* Frescos: [id, nombre, cant. semana de dos, cant. semana con niñas, formato, precio, etiqueta, nota] */
+const FRE=[
+["Huevos, lácteos y pan",[
+["huev","Huevos",1,2,"12 uds",3.20,"m","Base de muchas cenas"],
+["yogn","Yogur griego natural",2,3,"4 × 125 g",0.97,"c","En vez de yogures de sabores"],
+["qfre","Queso fresco",1,2,"",null,"",""],
+["pani","Pan de molde 100 % integral",1,2,"460 g",0.90,"c",""],
+["panh","Pan de hamburguesa",0,1,"",null,"",""]]],
+["Verdura",[
+["tomt","Tomates",1,2,"kg",2.59,"",""],["pimr","Pimientos rojos",1,2,"malla 750 g",2.99,"m","Vitamina C para el hierro"],["pimv","Pimiento verde",1,2,"",null,"",""],
+["ceb","Cebolla",1,1,"malla 2 kg",1.99,"",""],["cebt","Cebolla tierna",1,1,"",null,"",""],["ajo","Ajos",1,1,"",null,"",""],
+["zana","Zanahorias",1,1,"",null,"",""],["calb","Calabacines",2,3,"",null,"",""],["bere","Berenjenas",1,2,"",null,"",""],
+["cham","Champiñón laminado",1,2,"230 g",1.28,"",""],["espb","Brotes de espinaca",1,2,"150 g",1.64,"",""],
+["cano","Canónigos / ensalada",1,2,"",null,"",""],["pakc","Pak choi",2,2,"",null,"",""],["calz","Calabaza",1,1,"trozo",null,"",""],
+["boni","Boniato (batata)",1,1.5,"kg",1.89,"",""],["pata","Patatas",1,2,"malla 1 kg",2.19,"",""],["yuca","Yuca",1,2,"",null,"",""],
+["madu","Plátano macho",0.5,1,"kg",2.89,"",""],["verd","Plátano verde",1,2,"",null,"",""],["chcl","Choclo tierno",2,2,"",null,"",""],
+["agua","Aguacates",1,2,"malla 500 g",2.49,"",""],["cila","Cilantro fresco",1,1,"",null,"",""],["cebo","Cebollino fresco",1,1,"",null,"",""]]],
+["Fruta",[
+["limo","Limones",1,1,"",null,"",""],["lima","Limas",1,1,"",null,"",""],
+["kiwi","Kiwis",0.5,1,"kg",4.35,"n","Mucha vitamina C"],["mand","Mandarinas",1,2,"kg",2.59,"m",""],
+["plat","Plátanos",0.5,1,"kg",2.25,"n",""],["manz","Manzanas",0,1,"",null,"n","Para picar"],
+["bayas","Fresas o arándanos",1,2,"",null,"",""],["mang","Mango",1,2,"",null,"",""],
+["melo","Melón (temporada)",0,1,"",null,"",""],["higo","Higos (temporada)",1,1,"",null,"",""]]]
+];
+/* Recetas (todas vegetarianas): ingredientes "id:parte del formato" (sin número = no cuenta en el coste).
+   add = proteína opcional para el plato de quien quiera, cocinada aparte. tx = truco si cuesta la textura. h = verdura escondida */
+const ADD={
+ pollo:{n:"Pollo",ing:"poll:.3",how:"Tiras de pollo en tu sartén 6 min con ajo, o una ración del pollo en tanda del domingo."},
+ atun:{n:"Atún",ing:"atun:.33",how:"2 latitas escurridas encima de tu plato. Sin cocinar."},
+ pesc:{n:"Merluza",ing:"pesc:.5",how:"Un filete en papillote aparte: papel de horno, limón y aceite, 15 min a 200 °C."}
+};
+const R=[
+{id:"r1",t:"Lentejas salteadas con huevo",p:"v",m:15,sv:2,s:"ambas",add:"atun pollo",ing:"lent:1 ceb:.1 pimr:.33 toml:.5 pime huev:.17 limo aoli",tx:"Pasa el pimiento y la cebolla por la batidora con el tomate: queda una salsa lisa.",pasos:["Sofríe cebolla y pimiento rojo en aceite 5 min.","Añade las lentejas escurridas, tomate triturado y pimentón; 5 min.","Haz un huevo a la plancha por persona y ponlo encima.","Termina con un chorrito de limón."]},
+{id:"r2",t:"Curry de garbanzos y espinacas",p:"v",m:25,sv:4,s:"ambas",b:1,add:"pollo",ing:"garb:2 ceb:.1 ajo jeng curr toml:1 coco:.5 espb:1 arri:.25 cila",tx:"Tritura la salsa antes de echar los garbanzos y pica las espinacas muy finas: casi no se notan.",pasos:["Sofríe cebolla, ajo y jengibre; añade el curry 1 min.","Echa 2 botes de garbanzos, el tomate y medio bote de leche de coco; 10 min.","Al final, las espinacas hasta que bajen.","Sirve con arroz integral y cilantro. Táperes para 2–3 días."]},
+{id:"r3",t:"Bandeja de horno con salsa de yogur",p:"v",m:45,sv:3,s:"ambas",b:1,add:"pollo pesc",ing:"boni:.6 calz pimr:.33 ceb:.1 garb:1 aoli pime comi yogn:.5 limo ment",tx:"Corta en trozos pequeños y deja 10 min más: quedan crujientes por fuera, nada blandos.",pasos:["Corta boniato, calabaza, pimiento y cebolla en trozos.","Mezcla en la bandeja con garbanzos, aceite, pimentón y comino.","Horno a 200 °C 35 min (solo 10 min de trabajo). Tu pollo o pescado, en otra bandeja.","Salsa: yogur, limón, ajo picado y menta."]},
+{id:"r4",t:"Arepas con caraotas y pico de gallo",p:"v",m:25,sv:4,s:"nin",add:"pollo atun",ing:"hare alun:2 comi agua:.6 qfre:.5 tomt:.3 cebt cila lima",tx:"Aplasta bien las caraotas hasta hacer un puré y sustituye el pico de gallo por guacamole.",pasos:["Haz las arepas como siempre.","Calienta las alubias negras con comino y aplástalas un poco.","Pico de gallo: tomate, cebolla tierna y cilantro picados con lima.","Cada una rellena la suya con alubias, aguacate, queso y pico de gallo."]},
+{id:"r5",t:"Tofu crujiente con arroz",p:"v",m:20,sv:2,s:"dos",add:"pollo",ing:"tofu:1 maiz pakc pimr:.33 ajo jeng ssoy arrb lima",tx:"El tofu bien seco y con maizena queda crujiente, como un nugget. El pak choi, opcional.",pasos:["Seca el tofu con papel, córtalo en dados y pásalo por maizena.","Dóralo en la sartén con un poco de aceite (o freidora de aire) hasta que cruja.","Saltea pak choi y pimiento con ajo, jengibre y soja.","Sirve con arroz y gajos de lima."]},
+{id:"r6",t:"Revuelto de champiñones y espinacas",p:"v",m:10,sv:2,s:"dos",add:"atun",ing:"cham:1 espb:.5 huev:.33 tomt:.3 pimr:.33 pani:.2 aoli limo",tx:"Dora bien los champiñones hasta que se vuelvan tostados; las espinacas, muy picadas o fuera.",pasos:["Saltea champiñones 4 min, añade espinacas.","Echa 2 huevos batidos por persona y remueve hasta cuajar.","Ensalada de tomate y pimiento con aceite y limón.","Acompaña con una tostada de pan integral."]},
+{id:"r7",t:"Boloñesa de lentejas y soja",p:"v",m:30,sv:6,s:"nin",b:1,h:1,add:"atun",ing:"soja:.5 lent:1 ceb:.1 zana bere toml:2 oreg alba pleg:2 qpiz:.5",tx:"Ralla la zanahoria y la berenjena: en la salsa desaparecen.",pasos:["Hidrata la soja texturizada 10 min en agua caliente.","Sofríe cebolla, zanahoria y berenjena ralladas.","Añade soja, 1 bote de lentejas, tomate, orégano y albahaca; 15 min.","Mezcla con pasta de lentejas y un poco de queso. Congela la mitad."]},
+{id:"r8",t:"Pizza rápida en tortilla",p:"v",m:15,sv:4,s:"nin",add:"pollo atun",ing:"tort:.5 toml:.5 oreg qpiz:.5 cham:.5 pimr:.33 espb:.3 kiwi:.3",tx:"Pon la verdura debajo del queso, en trocitos: se funde con todo.",pasos:["Pon las tortillas integrales en la bandeja con papel de horno.","Unta tomate triturado con orégano.","Cada una pone sus verduras y un poco de queso (tú, también tu pollo o atún).","Horno a 220 °C 8–10 min. Kiwi de postre."]},
+{id:"r9",t:"Arroz salteado con edamame y huevo",p:"v",m:15,sv:2,s:"ambas",add:"pollo",ing:"arri:.2 huev:.25 edam:.5 wok ssoy ajo jeng cebt",tx:"Pica las verduras tan pequeñas como el arroz: parece arroz tres delicias.",pasos:["Usa arroz cocido del domingo.","Saltea ajo, jengibre, verduras wok y edamame 5 min.","Añade el arroz y luego los huevos batidos, removiendo.","Soja y cebolla tierna al final. Tu pollo, salteado aparte primero."]},
+{id:"r10",t:"Wrap de hummus para táper",p:"v",m:10,sv:2,s:"dos",add:"atun pollo",ing:"tort:.25 humm:.3 espb:.3 pimr:.33 zana tomt:.2 scal:.15",tx:"Más hummus y la verdura rallada fina; el pimiento, asado del bote si el crudo no te gusta.",pasos:["Unta la tortilla con hummus.","Añade espinacas, pimiento en tiras, zanahoria rallada y tomate.","Espolvorea pipas de calabaza, enrolla y envuelve en papel de plata."]},
+{id:"r11",t:"Tortilla de patatas con espinacas",p:"v",m:35,sv:4,s:"nin",h:1,add:"atun",ing:"pata:.7 huev:.5 ceb:.1 espc:.25 aoli tomt:.3",tx:"Las espinacas, trituradas con el huevo: la tortilla sale verde pero sabe a tortilla.",pasos:["Pocha patata y cebolla en láminas finas (o 6 min al microondas tapadas).","Añade espinacas congeladas descongeladas y bien escurridas.","Mezcla con 6 huevos batidos y cuaja por los dos lados.","Ensalada de tomate al lado. Sobra para la cena siguiente."]},
+{id:"r12",t:"Avena de desayuno",p:"v",m:5,sv:1,s:"ambas",ing:"aven:.1 lsoj:.04 kiwi:.1 scal:.1 nuec miel",tx:"Si la avena cocida no te gusta, tómala en frío con yogur y fruta, o tritúrala en un batido.",pasos:["Calienta avena con bebida de soja 3 min.","Pon encima kiwi y pipas de calabaza.","Un hilo de miel si hace falta. El café, mejor más tarde."]},
+{id:"r13",t:"Pasta con salsa roja escondida",p:"v",m:25,sv:4,s:"ambas",b:1,h:1,add:"atun pollo",ing:"pint:1 toml:2 pimr:.66 calb zana ceb:.1 ajo lent:1 oreg qpiz:.25",tx:"Todo triturado: parece una salsa de tomate normal, pero lleva pimiento, calabacín, zanahoria y lentejas.",pasos:["Sofríe cebolla, ajo, pimiento, calabacín y zanahoria en trozos 10 min.","Añade el tomate y 1 bote de lentejas; 10 min más.","Tritúralo todo con la batidora hasta que quede liso.","Mezcla con la pasta y un poco de queso. La salsa se congela muy bien."]},
+{id:"r14",t:"Crema de calabaza y zanahoria",p:"v",m:30,sv:4,s:"ambas",b:1,h:1,add:"atun",ing:"calz zana boni:.3 ceb:.1 cald qcre pani:.2 scal:.15",tx:"Textura lisa y dulce. Por encima, picatostes y pipas para que cruja.",pasos:["Pela y trocea calabaza, zanahoria, boniato y cebolla.","Cuece en caldo de verduras 20 min.","Tritura con una cucharada de queso crema.","Sirve con picatostes de pan integral y pipas de calabaza."]},
+{id:"r15",t:"Bocaditos crujientes de garbanzo",p:"v",m:30,sv:3,s:"nin",h:1,add:"atun",ing:"garb:2 zana ceb:.1 comi pime hgar panr huev:.08 yogn:.5 limo",tx:"Por fuera crujientes, por dentro suaves, como un nugget. La zanahoria va rallada dentro.",pasos:["Tritura los garbanzos con zanahoria rallada, cebolla, comino y pimentón.","Añade 1 huevo y 2 cucharadas de harina de garbanzo; forma bolitas aplastadas.","Pásalas por pan rallado y hornea 20 min a 200 °C (o freidora de aire).","Para mojar: yogur con limón, o ketchup."]}
+];
+const LISTS=[["m","Compra mensual","Una vez al mes: despensa, nevera, limpieza"],["dos","Frescos · semana de dos","Fruta, verdura, huevos y pan para dos"],["nin","Frescos · semana con niñas","Lo mismo, con cantidades para cuatro"]];
+const closed=new Set();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=v=>v.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const num=v=>String(v).replace(".",",");
+const IT={},BASE={};
+const SEC={};MES.forEach(([s,a])=>a.forEach(r=>{IT[r[0]]=r[1];BASE[r[0]]=r[4]??null;SEC[r[0]]=s}));
+FRE.forEach(([s,a])=>a.forEach(r=>{IT[r[0]]=r[1];BASE[r[0]]=r[5]??null;SEC[r[0]]=s}));
+const BD={n:"Nuevo",m:"Más",r:"Menos",c:"Cambio",q:"Quitado",x:"Aparte"};
+const S={marks:{},recs:{},extras:{},prices:{},hist:{},done:{}};let cur="m",rfil="all",sel=[],db=null,editing=null;
+const LK="compraRecetas.v1";
+try{const o=JSON.parse(localStorage.getItem(LK)||"null");if(o){for(const k in S)S[k]=o[k]||{}}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const price=id=>S.prices[id]&&S.prices[id].p!=null?+S.prices[id].p:BASE[id];
+const allRecs=()=>R.concat(Object.values(S.recs));
+const ings=r=>Array.isArray(r.ing)?r.ing.map(x=>typeof x==="string"?[x,0]:x):r.ing.split(" ").map(x=>{const [i,f]=x.split(":");return [i,f?+f:0]});
+const has=id=>S.marks["m_"+id]||S.marks["dos_"+id]||S.marks["nin_"+id];
+function usedIn(id){return allRecs().filter(r=>ings(r).some(([i])=>i===id)).map(r=>r.t)}
+function rows(l){
+ if(l==="m")return MES.map(([s,a])=>[s,a.map(r=>({id:r[0],n:r[1],k:r[2]??1,u:r[3]||"",t:r[5]||"",d:r[6]||""}))]);
+ const x=l==="dos"?2:3;
+ return FRE.map(([s,a])=>[s,a.filter(r=>r[x]>0).map(r=>({id:r[0],n:r[1],k:r[x],u:r[4]||"",t:r[6]||"",d:r[7]||""}))]);
+}
+function withExtras(l){const g=rows(l);const ex=Object.values(S.extras).filter(e=>e.l===l).map(e=>({id:e.id,n:e.n,k:1,u:e.q||"",t:"",d:"",own:1,p:e.p}));if(ex.length)g.push(["Añadidos por vosotras",ex]);return g}
+const lineP=r=>{const p=r.own?(r.p!=null&&r.p!==""?+r.p:null):price(r.id);return p==null?null:p*r.k};
+function totals(l){let t=0,d=0,np=0;for(const [,a] of withExtras(l))for(const r of a){if(r.t==="q")continue;const v=lineP(r);if(v==null){np++;continue}t+=v;if(S.marks[l+"_"+r.id])d+=v}return {t,d,np}}
+function renderList(){
+ $("lists").innerHTML=LISTS.map(([k,n,d])=>{const T=totals(k);return `<button type="button" data-l="${k}" aria-pressed="${k===cur}"><b>${n}</b><span>${d} · ${eur(T.t)}</span></button>`}).join("");
+ const q=$("q").value.trim().toLowerCase(),pend=$("pend").checked;
+ let tot=0,done=0,h="";
+ for(const [s,a] of withExtras(cur)){
+  const v=a.filter(r=>{const k=cur+"_"+r.id;if(r.t!=="q"){tot++;if(S.marks[k])done++}
+   return (!q||r.n.toLowerCase().includes(q))&&(!pend||(!S.marks[k]&&r.t!=="q"))});
+  if(!v.length)continue;
+  const act=a.filter(r=>r.t!=="q"),dn=act.filter(r=>S.marks[cur+"_"+r.id]).length,open=q||!closed.has(cur+s);
+  h+=`<details class="grp" data-g="${esc(cur+s)}"${open?" open":""}><summary><h2>${esc(s)}</h2><span class="mini${dn===act.length&&act.length?" ok":""}">${dn===act.length&&act.length?"✓ completo":dn+" de "+act.length}</span></summary>`;
+  h+=v.map(r=>{const k=cur+"_"+r.id,ok=!!S.marks[k],u=r.own?[]:usedIn(r.id),lp=lineP(r);
+   const d=[r.d,u.length?"En: "+u.join(", "):""].filter(Boolean).join(" · ");
+   const qty=r.t==="q"?"":(r.u?`${num(r.k)} × ${r.u}`:num(r.k));
+   const each=r.own?"":(price(r.id)!=null&&r.k!==1?` · ${eur(price(r.id))}/ud`:"");
+   const pb=r.t==="q"||r.own?(r.own&&lp!=null?`<span class="pr">${eur(lp)}</span>`:""):(editing===r.id?`<input class="pin" id="pin" inputmode="decimal" value="${price(r.id)??""}" aria-label="Precio de ${esc(r.n)}">`:`<button class="pr${lp==null?" no":""}${S.prices[r.id]?" mine":""}" data-p="${esc(r.id)}" aria-label="Cambiar precio de ${esc(r.n)}">${lp==null?"+ precio":eur(lp)}</button>`);
+   return `<div class="it${ok?" done":""}${r.t==="q"?" gone":""}">${r.t==="q"?"<span></span>":`<label><input type="checkbox" data-k="${esc(k)}"${ok?" checked":""} aria-label="${esc(r.n)}"></label>`}<span class="n">${esc(r.n)}${r.t?`<b class="bd b-${r.t}">${BD[r.t]}</b>`:""}</span><span class="r">${pb}<span class="q">${esc(qty)}${esc(each)}</span>${r.own?`<button class="del" data-x="${esc(r.id)}">Quitar</button>`:""}</span>${d?`<span class="d">${esc(d)}</span>`:""}</div>`}).join("")+"</details>";
+ }
+ $("items").innerHTML=h||"<p>No hay productos que coincidan.</p>";
+ $("pbar").style.width=(tot?done/tot*100:0)+"%";
+ $("ptxt").textContent=`${done} de ${tot} productos comprados`;
+ const T=totals(cur);$("tTot").textContent=eur(T.t);$("tDone").textContent=eur(T.d);$("tPend").textContent=eur(T.t-T.d);
+ const M=totals("m").t+2*totals("dos").t+2*totals("nin").t;
+ $("tMonth").textContent=`${T.np} productos sin precio todavía (no suman). Mes completo estimado (mensual + 2 semanas de dos + 2 con niñas): ${eur(M)}.`;
+ const pi=$("pin");if(pi){pi.focus();pi.select()}
+}
+function rcost(r){let c=0,miss=0;for(const [i,f] of ings(r)){if(!f)continue;const p=price(i);if(p==null)miss++;else c+=p*f}return {c,miss}}
+function renderRecs(){
+ const F=[["all","Todas"],["h","🥕 Verdura escondida"],["q","⏱ 15 min o menos"],["e","💶 Más baratas"],["b","🍱 Para cocinar en tanda"],["dos","Semana de dos"],["nin","Semana con niñas"],["mine","Mis recetas"]];
+ $("rf").innerHTML=F.map(([k,n])=>`<button type="button" data-f="${k}" aria-pressed="${k===rfil}">${n}</button>`).join("");
+ let L=allRecs().filter(r=>rfil==="all"||rfil==="e"||rfil==="h"&&r.h||rfil==="mine"&&r.own||(rfil==="dos"||rfil==="nin")&&(r.s===rfil||r.s==="ambas")||rfil==="b"&&r.b||rfil==="q"&&+r.m<=15);
+ if(rfil==="e")L=L.slice().sort((a,b)=>rcost(a).c/(+a.sv||1)-rcost(b).c/(+b.sv||1));
+ $("rgrid").innerHTML=L.map(r=>{const I=ings(r),n=I.filter(([i])=>has(i)).length,{c,miss}=rcost(r),sv=+r.sv||0;
+  return `<article class="rc${r.p==="c"?" c":""}"><h3>${esc(r.t)}</h3><div class="meta"><span>${r.p==="c"?"Aparte · pollo, atún o pescado":"Vegetariana · todas"}</span>${r.m?`<span>${esc(r.m)} min</span>`:""}${sv?`<span>${sv} ${sv>1?"raciones":"ración"}</span>`:""}<span>${{dos:"Semana de dos",nin:"Semana con niñas",ambas:"Cualquier semana"}[r.s]||""}</span>${r.b?"<span>En tanda</span>":""}</div>
+  <div class="cost">${c>0?`<b>≈ ${eur(c)}</b>${sv?`<span>${eur(c/sv)} por ración</span>`:""}`:`<span>Sin coste calculado</span>`}${miss?`<span>(${miss} sin precio)</span>`:""}</div>
+  ${r.tx?`<div class="tx"><b>🤏 Si te cuesta la textura:</b> ${esc(r.tx)}</div>`:""}
+  ${r.add?`<details class="addon"><summary>🍗 Para tu plato (aparte): ${r.add.split(" ").map(a=>{const A=ADD[a];const c=rcost({ing:A.ing}).c;return esc(A.n)+(c?` +${eur(c)}`:"")}).join(" · ")}</summary><ul>${r.add.split(" ").map(a=>`<li><b>${esc(ADD[a].n)}:</b> ${esc(ADD[a].how)}</li>`).join("")}</ul></details>`:""}
+  <div class="have">Tienes ${n} de ${I.length} ingredientes</div>${madeInfo(r)}<div class="ings">${I.map(([i])=>`<span class="ing${has(i)?" ok":""}">${esc(IT[i]||i)}</span>`).join("")}</div>${r.o?`<div class="progt">También: ${esc(r.o)}</div>`:""}
+  <details><summary>Cómo se hace</summary><ol>${(r.pasos||[]).map(p=>`<li>${esc(p)}</li>`).join("")}</ol></details><button class="made" data-m="${esc(r.id)}">✅ La hicimos hoy</button>${r.own?`<button class="del" data-dr="${esc(r.id)}">Borrar receta</button>`:""}</article>`}).join("")||"<p>No hay recetas con este filtro.</p>";
+}
+const FR=[[0,"No cuenta"],[.1,"Un poco"],[.25,"¼"],[.5,"½"],[1,"1"],[2,"2"]];
+function renderSel(){$("fsel").innerHTML=sel.map(([i,f],x)=>`<div><span>${esc(IT[i])}</span><select data-sf="${x}" aria-label="Cantidad de ${esc(IT[i])}">${FR.map(([v,n])=>`<option value="${v}"${v===f?" selected":""}>${n}</option>`).join("")}</select><button type="button" class="del" data-s="${x}">Quitar</button></div>`).join("")}
+$("dl").innerHTML=Object.values(IT).map(n=>`<option value="${esc(n)}">`).join("");
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+const fdate=f=>{const [y,m,d]=String(f).split("-");return d?`${+d}/${+m}/${y}`:f};
+const MON=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function madeInfo(r){const L=Object.values(S.done).filter(x=>x.r===r.id);if(!L.length)return "";const last=L.map(x=>x.f).sort().pop();return `<div class="madec">Hecha ${L.length} ${L.length>1?"veces":"vez"} · última: ${fdate(last)}</div>`}
+const bars=(rows,cls)=>{const mx=Math.max(...rows.map(r=>r[1]),1);return rows.map(([n,v,lab])=>`<div class="hb ${cls||""}"><span title="${esc(n)}">${esc(n)}</span><i style="width:${(v/mx*100).toFixed(1)}%"></i><b>${esc(lab)}</b></div>`).join("")};
+function renderStats(){
+ const H=Object.values(S.hist).sort((a,b)=>a.f<b.f?1:-1),D=Object.values(S.done);
+ if(!H.length&&!D.length){$("stats").innerHTML=`<div class="box"><h3>Todavía no hay datos</h3><ol><li>Cuando acabéis una compra, pulsad <b>✅ Terminar compra y guardar</b> en la lista.</li><li>Cada vez que cocinéis una receta, pulsad <b>✅ La hicimos hoy</b> en su ficha.</li><li>Tras 2–3 semanas aquí veréis el gasto por mes, lo que más compráis, lo que más cocináis y consejos para mejorar.</li></ol></div>`;return}
+ const spent=H.reduce((x,h)=>x+(+h.total||0),0);
+ const d30=new Date();d30.setDate(d30.getDate()-30);const k30=d30.getFullYear()+"-"+String(d30.getMonth()+1).padStart(2,"0")+"-"+String(d30.getDate()).padStart(2,"0");
+ const D30=D.filter(x=>x.f>=k30),H30=H.filter(x=>x.f>=k30);
+ const byM={};H.forEach(h=>{const m=h.f.slice(0,7);byM[m]=(byM[m]||0)+(+h.total||0)});
+ const months=Object.keys(byM).sort().slice(-6).map(m=>{const [y,mm]=m.split("-");return [MON[+mm-1]+" "+y.slice(2),byM[m],eur(byM[m])]});
+ const bySec={},cnt={};H.forEach(h=>(h.items||[]).forEach(it=>{const sc=it.s||SEC[it.i]||"Otros";bySec[sc]=(bySec[sc]||0)+(+it.c||0);cnt[it.n]=(cnt[it.n]||0)+1}));
+ const secs=Object.entries(bySec).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>[n,v,eur(v)]);
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>[n,v,v+" "+(v>1?"veces":"vez")]);
+ const rc={};D.forEach(x=>rc[x.t]=(rc[x.t]||0)+1);const topR=Object.entries(rc).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>[n,v,v+" "+(v>1?"veces":"vez")]);
+ const never=allRecs().filter(r=>!D.some(x=>x.r===r.id)).map(r=>r.t);
+ const cook=D30.reduce((x,y)=>x+(+y.c||0),0);
+ /* consejos automáticos */
+ const A=[];const bought30=new Set();H30.forEach(h=>(h.items||[]).forEach(it=>bought30.add(it.i)));
+ const capr=bySec["Caprichos (mejor la semana con niñas)"]||0;
+ if(spent>0){const p=capr/spent*100;A.push(p>8?["warn",`Los caprichos son el ${p.toFixed(0)} % del gasto. Intentad dejarlos para la semana con niñas.`]:["good",`Caprichos bajo control: ${p.toFixed(0)} % del gasto.`])}
+ const FE=["lent","garb","alun","alub","tofu","temp","soja","edam","scal","pleg","cere","tahi"].filter(i=>bought30.has(i));
+ if(H30.length)A.push(FE.length>=4?["good",`Buena compra de hierro: ${FE.length} productos ricos en hierro este mes.`]:["warn",`Solo ${FE.length} ${FE.length===1?"producto rico":"productos ricos"} en hierro en el último mes. Que no falten lentejas, garbanzos, tofu y pipas de calabaza.`]);
+ const VC=["pimr","kiwi","mand","limo","lima","bayas","broc","tomt"].filter(i=>bought30.has(i));
+ if(H30.length&&VC.length<3)A.push(["warn","Poca fruta y verdura con vitamina C. Añadid pimiento rojo, kiwis o mandarinas para absorber el hierro."]);
+ A.push(D30.length>=8?["good",`${D30.length} cenas caseras en 30 días. ¡Muy bien!`]:["warn",`${D30.length} ${D30.length===1?"receta cocinada":"recetas cocinadas"} en 30 días. Probad a cocinar en tanda el domingo (filtro «Para cocinar en tanda»).`]);
+ const hid=D30.filter(x=>(R.find(r=>r.id===x.r)||{}).h).length;A.push(hid?["good",`Habéis hecho ${hid} ${hid===1?"receta":"recetas"} con verdura escondida este mes.`]:["", "Probad una receta de «Verdura escondida»: pasta con salsa roja o crema de calabaza."]);
+ if(never.length)A.push(["",`Aún sin probar: ${never.slice(0,3).join(", ")}${never.length>3?"…":""}.`]);
+ const est=totals("m").t+2*totals("dos").t+2*totals("nin").t,mThis=byM[today().slice(0,7)]||0;
+ if(mThis>0&&est>0)A.push(mThis>est?["warn",`Este mes lleváis ${eur(mThis)}, por encima de la estimación (${eur(est)}).`]:["good",`Este mes lleváis ${eur(mThis)} de una estimación de ${eur(est)}.`]);
+ $("stats").innerHTML=`<div class="kpis"><div><span>Compras guardadas</span><b>${H.length}</b></div><div><span>Gasto registrado</span><b>${eur(spent)}</b></div><div><span>Recetas en 30 días</span><b>${D30.length}</b></div><div><span>Coste de lo cocinado (30 días)</span><b>${eur(cook)}</b></div></div>
+ <div class="box"><h3>💡 Cómo mejorar</h3><ul class="adv">${A.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join("")}</ul></div>
+ <div class="cols"><div class="box"><h3>Gasto por mes</h3>${months.length?bars(months,"t"):"<p class='progt'>Sin compras aún.</p>"}</div>
+ <div class="box"><h3>En qué se va el dinero</h3>${secs.length?bars(secs):"<p class='progt'>Sin compras aún.</p>"}</div>
+ <div class="box"><h3>Lo que más compráis</h3>${top.length?bars(top):"<p class='progt'>Sin compras aún.</p>"}</div>
+ <div class="box"><h3>Lo que más cocináis</h3>${topR.length?bars(topR):"<p class='progt'>Pulsad «La hicimos hoy» en las recetas.</p>"}</div></div>
+ <div class="box"><h3>Últimas compras</h3><table class="hist"><thead><tr><th>Fecha</th><th>Lista</th><th>Productos</th><th>Total</th></tr></thead><tbody>${H.slice(0,10).map(h=>`<tr><td>${esc(fdate(h.f))}</td><td>${esc((LISTS.find(l=>l[0]===h.l)||[,""])[1])}</td><td>${(h.items||[]).length}</td><td>${eur(+h.total||0)} <button class="del" data-dh="${esc(h.id)}" aria-label="Borrar compra">✕</button></td></tr>`).join("")}</tbody></table></div>`;
+}
+function render(){renderList();renderRecs();renderStats()}
+const KEY={marcas:"marks",recetas:"recs",extras:"extras",precios:"prices",historial:"hist",hechas:"done"};
+async function put(col,id,val){
+ if(val)S[KEY[col]][id]=val;else delete S[KEY[col]][id];
+ saveLocal();render();
+ if(db){try{const d=db.doc(col+"/"+id);val?await d.set(col==="marcas"?{done:true}:val):await d.delete()}catch(e){$("sync").textContent="No se pudo guardar en la nube; queda en este navegador."}}
+}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",3500)}
+function savePrice(){const pi=$("pin");if(!pi||!editing)return;const id=editing;editing=null;const v=pi.value.replace(",",".").trim();
+ if(v===""){put("precios",id,0)}else if(!isNaN(+v)&&+v>=0){put("precios",id,{p:+v})}else renderList()}
+document.addEventListener("change",e=>{const k=e.target.dataset.k;if(k)put("marcas",k,e.target.checked?1:0);
+ if(e.target.dataset.sf!=null){sel[+e.target.dataset.sf][1]=+e.target.value}});
+document.addEventListener("focusout",e=>{if(e.target.id==="pin")savePrice()});
+document.addEventListener("keydown",e=>{if(e.target.id==="pin"){if(e.key==="Enter"){e.preventDefault();savePrice()}if(e.key==="Escape"){editing=null;renderList()}}});
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.l){cur=t.dataset.l;renderList()}
+ else if(t.dataset.p){editing=t.dataset.p;renderList()}
+ else if(t.dataset.dh){put("historial",t.dataset.dh,0)}
+ else if(t.dataset.f){rfil=t.dataset.f;renderRecs()}
+ else if(t.dataset.x)put("extras",t.dataset.x,0);
+ else if(t.dataset.dr)put("recetas",t.dataset.dr,0);
+ else if(t.dataset.m){const r=allRecs().find(x=>x.id===t.dataset.m);if(r){const id="h"+Date.now().toString(36);put("hechas",id,{id,r:r.id,t:r.t,f:today(),c:rcost(r).c});toast(`Apuntado: «${r.t}». ¡Bien hecho!`)}}
+ else if(t.dataset.s!=null){sel.splice(+t.dataset.s,1);renderSel()}});
+$("q").addEventListener("input",renderList);$("pend").addEventListener("change",renderList);
+$("copy").addEventListener("click",async()=>{const name=LISTS.find(l=>l[0]===cur)[1];const out=[];
+ for(const [,a] of withExtras(cur))for(const r of a){if(r.t==="q"||S.marks[cur+"_"+r.id])continue;out.push(r.n+(r.u?` (${num(r.k)} × ${r.u})`:r.k!==1?` (${num(r.k)})`:""))}
+ const txt=out.join("\n");
+ try{await navigator.clipboard.writeText(txt);toast(`Copiados ${out.length} productos de «${name}». Pégalos en ColorNote.`)}
+ catch(err){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}ta.remove();toast(ok?`Copiados ${out.length} productos. Pégalos en ColorNote.`:"No se pudo copiar en este navegador.")}});
+$("reset").addEventListener("click",()=>{const b=$("reset"),lab="✅ Terminar compra y guardar";
+ const bought=[];for(const [sec,a] of withExtras(cur))for(const r of a){if(r.t!=="q"&&S.marks[cur+"_"+r.id]){bought.push([r.id,r.n,r.own?"Añadidos por vosotras":sec,lineP(r)??0])}}
+ if(!bought.length){toast("Aún no habéis marcado nada en esta lista.");return}
+ if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent=`¿Guardar ${bought.length} productos? Pulsa otra vez`;setTimeout(()=>{b.dataset.ok="";b.textContent=lab},4000);return}
+ b.dataset.ok="";b.textContent=lab;const id="c"+Date.now().toString(36);
+ put("historial",id,{id,f:today(),l:cur,total:bought.reduce((x,y)=>x+y[3],0),items:bought.map(x=>({i:x[0],n:x[1],s:x[2],c:x[3]}))});
+ Object.keys(S.marks).filter(k=>k.startsWith(cur+"_")).forEach(k=>put("marcas",k,0));toast("Compra guardada en el Resumen. La lista queda lista para la próxima.")});
+$("addf").addEventListener("submit",e=>{e.preventDefault();const n=$("an").value.trim();if(!n)return;const id="e"+Date.now().toString(36);const p=$("ap").value.replace(",",".").trim();
+ put("extras",id,{id,l:cur,n,q:$("aq").value.trim(),p:p&&!isNaN(+p)?+p:null});$("an").value="";$("aq").value="";$("ap").value=""});
+function pick(){const v=$("fi").value.trim().toLowerCase();const k=Object.keys(IT).find(i=>IT[i].toLowerCase()===v);if(k&&!sel.some(([i])=>i===k)){sel.push([k,.25]);renderSel()}if(k)$("fi").value=""}
+$("fi").addEventListener("change",pick);$("fi").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pick()}});
+$("rform").addEventListener("submit",e=>{e.preventDefault();const id="u"+Date.now().toString(36);
+ put("recetas",id,{id,own:1,t:$("fn").value.trim(),p:$("fp").value,m:$("fm").value,sv:$("fr").value,s:$("fs").value,ing:sel.map(x=>x.slice()),o:$("fo").value.trim(),pasos:$("ft").value.split("\n").map(x=>x.trim()).filter(Boolean)});
+ $("rform").reset();sel=[];renderSel();$("fmsg").textContent="Receta guardada. La tienes en la pestaña Recetas."});
+function route(){const v=(location.hash||"#lista").slice(1);const ok=["lista","recetas","nueva","resumen","consejos"].includes(v)?v:"lista";
+ document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+ok));
+ document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.v===ok)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")})}
+document.addEventListener("toggle",e=>{const g=e.target.dataset&&e.target.dataset.g;if(g){e.target.open?closed.delete(g):closed.add(g)}
+ if(e.target.id==="guide"){try{localStorage.setItem("compraGuia",e.target.open?"1":"0")}catch(x){}}},true);
+try{$("guide").open=localStorage.getItem("compraGuia")!=="0"}catch(x){$("guide").open=true}
+addEventListener("hashchange",()=>{route();scrollTo(0,0)});route();render();
+$("sync").textContent="Guardado en este navegador";
+(async()=>{
+ /* ===== Sincronización entre móviles con Firebase (opcional) =====
+    Sin configuración: todo se guarda solo en este navegador.
+    Con configuración: el hogar comparte la lista en tiempo real.
+    El código del hogar va en el enlace (?hogar=...), nunca en el repositorio. */
+ const FIREBASE_CONFIG=null; // ← pega aquí el objeto firebaseConfig de tu proyecto
+ const qs=new URLSearchParams(location.search);let HOGAR=qs.get("hogar");
+ try{if(HOGAR)localStorage.setItem("compraHogar",HOGAR);else HOGAR=localStorage.getItem("compraHogar")}catch(e){}
+ if(!FIREBASE_CONFIG){$("sync").textContent="Guardado solo en este móvil (sin sincronizar)";return}
+ if(!HOGAR||HOGAR.length<12){$("sync").textContent="Falta el código del hogar en el enlace (?hogar=...)";return}
+ const load=src=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
+ const V="10.12.2";
+ try{
+  await load(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+  await load(`https://www.gstatic.com/firebasejs/${V}/firebase-auth-compat.js`);
+  await load(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore-compat.js`);
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+  await firebase.auth().signInAnonymously();
+  const base=fs.collection("hogares").doc(HOGAR);
+  db={doc:p=>{const [c,i]=p.split("/");return base.collection(c).doc(i)},collection:c=>base.collection(c)};
+ }catch(e){db=null;$("sync").textContent="No se pudo conectar; se guarda solo en este móvil";return}
+ const sub=(col,fn)=>db.collection(col).onSnapshot({includeMetadataChanges:false},s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+  const o={};s.docs.forEach(d=>{o[d.id]=fn(d.data())});S[KEY[col]]=o;saveLocal();if(!editing)render();$("sync").textContent=navigator.onLine?"✓ Sincronizado con tu hogar":"Sin conexión: se sincroniza al volver la red"},()=>{$("sync").textContent="Error de sincronización; se guarda en este móvil"});
+ sub("marcas",()=>1);sub("recetas",d=>Object.assign({},d));sub("extras",d=>Object.assign({},d));sub("precios",d=>Object.assign({},d));sub("historial",d=>Object.assign({},d));sub("hechas",d=>Object.assign({},d));
+})();
+}
+</script>
+</body>
+</html>
