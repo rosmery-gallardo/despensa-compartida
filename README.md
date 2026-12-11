@@ -2,7 +2,7 @@
 
 App web full stack para organizar la compra y las recetas de un hogar: listas compartidas en tiempo real, coste por receta y por cesta, y estadísticas para comer mejor y gastar menos.
 
-> 🚧 Proyecto en desarrollo. Ver el [tablero](../../projects) para el progreso.
+> 🚧 Proyecto en desarrollo. Prototipo en uso real: ver [`prototipo/`](prototipo/), la [arquitectura](docs/arquitectura.md), las [decisiones técnicas](docs/adr/README.md) y el [changelog](CHANGELOG.md).
 
 ## 🧩 El problema
 
@@ -23,15 +23,17 @@ En muchas casas la compra se organiza con notas sueltas en el móvil:
 | Capa | Tecnología |
 |---|---|
 | Frontend | Angular, TypeScript, NgRx, Signals, PWA |
-| Backend | NestJS, TypeScript, Prisma, WebSockets |
+| Backend | PHP 8, Laravel 11, Sanctum, Reverb (WebSockets) |
 | Base de datos | PostgreSQL |
-| Calidad | Jest, Playwright, GitHub Actions |
-| Despliegue | Docker |
+| Calidad | PHPUnit, Vitest, Playwright, Lighthouse CI, GitHub Actions |
+| Prototipo | HTML + JS sin dependencias, PWA, Firebase (Firestore, Auth) |
+| Despliegue | Docker, GitHub Pages |
 
 ## 🗺️ Hoja de ruta
 
 - [ ] Definición del proyecto (historias de usuario, modelo de datos, bocetos)
-- [ ] API REST con NestJS y PostgreSQL
+- [x] Prototipo funcional e instalable (v0.1.0)
+- [ ] API REST con Laravel y PostgreSQL
 - [ ] Frontend en Angular
 - [ ] Sincronización en tiempo real
 - [ ] PWA sin conexión e idiomas (ES / EN / FR)
