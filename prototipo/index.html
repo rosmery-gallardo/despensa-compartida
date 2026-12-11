@@ -633,7 +633,22 @@ $("sync").textContent="Guardado en este navegador";
 </script>
 <script>
 /* Registrar el service worker (app instalable y sin conexión) */
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  const habiaVersion = !!navigator.serviceWorker.controller;
+  let avisado = false;
+  /* Cuando el service worker nuevo toma el control, avisar de que hay versión nueva */
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!habiaVersion || avisado) return;
+    avisado = true;
+    const b = document.createElement("div");
+    b.setAttribute("role", "status");
+    b.style.cssText = "position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:20;display:flex;gap:10px;align-items:center;background:var(--pri);color:var(--on-pri);padding:10px 14px;border-radius:14px;font-weight:700;box-shadow:0 6px 20px #0004;max-width:92vw";
+    b.innerHTML = '<span>Hay una versión nueva de la app</span><button type="button" style="border:0;border-radius:10px;background:var(--peach);color:var(--on-peach);font-weight:800;padding:8px 12px;min-height:40px">Actualizar</button>';
+    b.querySelector("button").addEventListener("click", () => location.reload());
+    document.body.appendChild(b);
+  });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {}));
+}
 </script>
 </body>
 </html>

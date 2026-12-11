@@ -1,6 +1,6 @@
 /* Service worker: guarda la app para que abra rápido y sin conexión.
    Estrategia: primero la red (para tener siempre la última versión); si no hay red, la copia guardada. */
-const CACHE = "despensa-v1";
+const CACHE = "despensa-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
