@@ -599,7 +599,7 @@ document.addEventListener("toggle",e=>{const g=e.target.dataset&&e.target.datase
  if(e.target.id==="guide"){try{localStorage.setItem("compraGuia",e.target.open?"1":"0")}catch(x){}}},true);
 try{$("guide").open=localStorage.getItem("compraGuia")!=="0"}catch(x){$("guide").open=true}
 addEventListener("hashchange",()=>{route();scrollTo(0,0)});route();render();
-$("sync").textContent="Guardado en este navegador";
+$("sync").textContent="Conectando con tu hogar…";
 (async()=>{
  /* ===== Sincronización entre móviles con Firebase (opcional) =====
     Sin configuración: todo se guarda solo en este navegador.
@@ -625,8 +625,10 @@ $("sync").textContent="Guardado en este navegador";
   const base=fs.collection("hogares").doc(HOGAR);
   db={doc:p=>{const [c,i]=p.split("/");return base.collection(c).doc(i)},collection:c=>base.collection(c)};
  }catch(e){db=null;$("sync").textContent="No se pudo conectar; se guarda solo en este móvil";return}
+ const estado=()=>{$("sync").textContent=navigator.onLine?"✓ Sincronizado con tu hogar":"Sin conexión: se sincroniza al volver la red"};
+ estado();addEventListener("online",estado);addEventListener("offline",estado);
  const sub=(col,fn)=>db.collection(col).onSnapshot({includeMetadataChanges:false},s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
-  const o={};s.docs.forEach(d=>{o[d.id]=fn(d.data())});S[KEY[col]]=o;saveLocal();if(!editing)render();$("sync").textContent=navigator.onLine?"✓ Sincronizado con tu hogar":"Sin conexión: se sincroniza al volver la red"},()=>{$("sync").textContent="Error de sincronización; se guarda en este móvil"});
+  const o={};s.docs.forEach(d=>{o[d.id]=fn(d.data())});S[KEY[col]]=o;saveLocal();if(!editing)render();estado()},()=>{$("sync").textContent="Error de sincronización; se guarda en este móvil"});
  sub("marcas",()=>1);sub("recetas",d=>Object.assign({},d));sub("extras",d=>Object.assign({},d));sub("precios",d=>Object.assign({},d));sub("historial",d=>Object.assign({},d));sub("hechas",d=>Object.assign({},d));
 })();
 }
